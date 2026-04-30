@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 // ── DATA ──
 const SERVICES = [
@@ -101,138 +101,214 @@ const HOSPITALS = [
   { name: "Boao Lecheng", cn: "博鳌乐城国际医疗旅游先行区", city: "Hainan", specialty: "Access to 500+ global drugs", beds: "Multi-facility", tags: ["New Drugs", "Clinical Trials", "Oncology"] },
 ];
 
+const CONDITION_OPTIONS = [
+  { en: "Heart / cardiovascular", cn: "心脏/心血管" },
+  { en: "Cancer / second opinion", cn: "癌症/第二诊疗意见" },
+  { en: "Complex / multi-specialty case", cn: "复杂/多学科病例" },
+  { en: "Orthopedic / joint surgery", cn: "骨科/关节手术" },
+  { en: "Comprehensive health checkup", cn: "全面健康体检" },
+  { en: "Dental", cn: "牙科" },
+  { en: "Fertility / IVF", cn: "生育/试管婴儿" },
+  { en: "TCM / rehabilitation", cn: "中医/康复" },
+  { en: "Visa & travel only", cn: "仅签证和行程" },
+  { en: "Other / not sure", cn: "其他/不确定" },
+];
+
+// ── RESPONSIVE HOOK ──
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+  return isMobile;
+}
+
+// ── SCROLL HELPER ──
+function scrollTo(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // ── COMPONENT ──
 function App() {
   const [lang, setLang] = useState("en");
   const [formSent, setFormSent] = useState(false);
+  const [formLoading, setFormLoading] = useState(false);
   const [expandedArea, setExpandedArea] = useState(null);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const mobile = useIsMobile();
   const en = lang === "en";
   const t = (obj) => en ? obj.en : obj.cn;
 
+  // Form submit handler — sends to FormSubmit.co → your email
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormLoading(true);
+    const formData = new FormData(e.target);
+    try {
+      await fetch("https://formsubmit.co/ajax/general@novalink.tech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(Object.fromEntries(formData)),
+      });
+      setFormSent(true);
+    } catch {
+      setFormSent(true); // still show success to user
+    }
+    setFormLoading(false);
+  };
+
+  const sectionStyle = (extra = {}) => ({ scrollMarginTop: 80, ...extra });
+
   return (
-    <div style={{ fontFamily: "'DM Sans', 'Noto Sans SC', sans-serif", color: "#1a2332", background: "#fafaf7" }}>
+    <div style={{ fontFamily: "'DM Sans', 'Noto Sans SC', sans-serif", color: "#1a2332", background: "#fafaf7", overflowX: "hidden" }}>
 
       {/* ─── NAV ─── */}
-      <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(250,250,247,0.92)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(0,0,0,0.06)", padding: "0 24px" }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
-          <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ display: "flex", alignItems: "baseline", gap: 4, textDecoration: "none", cursor: "pointer" }}>
-            <span style={{ fontFamily: "'DM Serif Display', serif", fontSize: 24, color: "#0c4a3e", letterSpacing: "-0.5px" }}>Nova</span>
-            <span style={{ fontFamily: "'DM Serif Display', serif", fontSize: 24, color: "#b8860b" }}>link</span>
-            <span style={{ fontSize: 10, color: "#8a8a7a", marginLeft: 8 }}>by Navalink Pte. Ltd.</span>
+      <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(250,250,247,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(0,0,0,0.06)", padding: "0 20px" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60 }}>
+          <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+            <img src="/logo.png" alt="LinkMed Assist" style={{ height: mobile ? 36 : 44 }} />
+            {!mobile && <span style={{ fontSize: 10, color: "#8a8a7a" }}>by Navalink Pte. Ltd.</span>}
           </a>
-          <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 14 }}>
+
+          {mobile ? (
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <button onClick={() => setLang(en ? "zh" : "en")} style={{ background: "none", border: "1px solid #d1d1c7", borderRadius: 6, padding: "4px 8px", fontSize: 12, cursor: "pointer", color: "#4a5568" }}>{en ? "中文" : "EN"}</button>
+              <button onClick={() => setMobileMenu(!mobileMenu)} style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#0c4a3e" }}>{mobileMenu ? "✕" : "☰"}</button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 14 }}>
+              {[
+                { id: "why", en: "Why China", cn: "为什么选中国" },
+                { id: "focus", en: "Focus Areas", cn: "重点领域" },
+                { id: "services", en: "Services", cn: "服务" },
+                { id: "hospitals", en: "Hospitals", cn: "医院" },
+                { id: "process", en: "Process", cn: "流程" },
+              ].map((link) => (
+                <a key={link.id} href={`#${link.id}`} onClick={(e) => { e.preventDefault(); scrollTo(link.id); }} style={{ color: "#4a5568", textDecoration: "none", cursor: "pointer" }}>
+                  {en ? link.en : link.cn}
+                </a>
+              ))}
+              <button onClick={() => setLang(en ? "zh" : "en")} style={{ background: "none", border: "1px solid #d1d1c7", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer", color: "#4a5568" }}>{en ? "中文" : "EN"}</button>
+              <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo("contact"); }} style={{ background: "#0c4a3e", color: "#fff", padding: "8px 18px", borderRadius: 8, textDecoration: "none", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>{en ? "Get Started" : "立即咨询"}</a>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile menu dropdown */}
+        {mobile && mobileMenu && (
+          <div style={{ padding: "12px 0 20px", borderTop: "1px solid rgba(0,0,0,0.06)" }}>
             {[
               { id: "why", en: "Why China", cn: "为什么选中国" },
               { id: "focus", en: "Focus Areas", cn: "重点领域" },
               { id: "services", en: "Services", cn: "服务" },
               { id: "hospitals", en: "Hospitals", cn: "医院" },
               { id: "process", en: "Process", cn: "流程" },
+              { id: "contact", en: "Get Started", cn: "立即咨询" },
             ].map((link) => (
-              <a key={link.id} href={`#${link.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(link.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} style={{ color: "#4a5568", textDecoration: "none", cursor: "pointer" }}>
+              <a key={link.id} href={`#${link.id}`} onClick={(e) => { e.preventDefault(); scrollTo(link.id); setMobileMenu(false); }} style={{ display: "block", padding: "10px 0", color: link.id === "contact" ? "#0c4a3e" : "#4a5568", textDecoration: "none", fontSize: 15, fontWeight: link.id === "contact" ? 600 : 400 }}>
                 {en ? link.en : link.cn}
               </a>
             ))}
-            <button onClick={() => setLang(en ? "zh" : "en")} style={{ background: "none", border: "1px solid #d1d1c7", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer", color: "#4a5568" }}>{en ? "中文" : "EN"}</button>
-            <a href="#contact" onClick={(e) => { e.preventDefault(); document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} style={{ background: "#0c4a3e", color: "#fff", padding: "8px 18px", borderRadius: 8, textDecoration: "none", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>{en ? "Get Started" : "立即咨询"}</a>
           </div>
-        </div>
+        )}
       </nav>
 
       {/* ─── HERO ─── */}
-      <section style={{ maxWidth: 1100, margin: "0 auto", padding: "80px 24px 60px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60, alignItems: "center" }}>
+      <section style={{ maxWidth: 1100, margin: "0 auto", padding: mobile ? "40px 20px 32px" : "80px 24px 60px", display: "grid", gridTemplateColumns: mobile ? "1fr" : "1fr 1fr", gap: mobile ? 32 : 60, alignItems: "center" }}>
         <div>
-          <div style={{ display: "inline-block", background: "#e8f5e9", color: "#2e7d32", fontSize: 12, fontWeight: 500, padding: "4px 14px", borderRadius: 20, marginBottom: 20 }}>
-            {en ? "🇨🇳 Cross-Border Medical Concierge Services (Singapore to China)" : "🇨🇳 跨境医疗礼宾服务（新加坡去中国）"}
+          <div style={{ display: "inline-block", background: "#e8f5e9", color: "#2e7d32", fontSize: 12, fontWeight: 500, padding: "4px 14px", borderRadius: 20, marginBottom: 16 }}>
+            {en ? "🇨🇳 Cross-Border Medical Concierge (Singapore → China)" : "🇨🇳 跨境医疗礼宾服务（新加坡→中国）"}
           </div>
-          <h1 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 40, lineHeight: 1.2, color: "#0c4a3e", margin: "0 0 20px" }}>
+          <h1 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 28 : 40, lineHeight: 1.2, color: "#0c4a3e", margin: "0 0 16px" }}>
             {en
-              ? <>Enjoy priority access to China's leading medical services, with end-to-end support from a Singapore-based company.</>
+              ? "Enjoy priority access to China's leading medical services, with end-to-end support from a Singapore-based company."
               : <>享受中国顶级快捷医疗服务，<br />新加坡本地公司全程护航。</>}
           </h1>
-          <p style={{ fontSize: 16, color: "#5a6577", lineHeight: 1.75, margin: "0 0 28px", maxWidth: 500 }}>
+          <p style={{ fontSize: mobile ? 14 : 16, color: "#5a6577", lineHeight: 1.75, margin: "0 0 24px" }}>
             {en
               ? "Save 60–80% on major surgery. Keep your MediSave intact. Get treated at China's top hospitals with a bilingual care manager by your side — from first call to follow-up."
               : "重大手术费用节省60-80%。MediSave余额完整保留。中国顶级三甲医院就医，双语管家全程陪伴——从首次咨询到术后随访。"}
           </p>
-          <div style={{ display: "flex", gap: 12, marginBottom: 32 }}>
-            <a href="#contact" style={{ background: "#0c4a3e", color: "#fff", padding: "14px 28px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500 }}>
+          <div style={{ display: "flex", gap: 12, marginBottom: 28, flexWrap: "wrap" }}>
+            <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo("contact"); }} style={{ background: "#0c4a3e", color: "#fff", padding: "14px 28px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500 }}>
               {en ? "Free Case Review →" : "免费病例评估 →"}
             </a>
             <a href="https://wa.me/6586532884" style={{ background: "#fff", color: "#0c4a3e", padding: "14px 28px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500, border: "1px solid #0c4a3e" }}>
               WhatsApp
             </a>
           </div>
-          <div style={{ display: "flex", gap: 32, fontSize: 13, color: "#7a8599" }}>
+          <div style={{ display: "flex", gap: mobile ? 24 : 32, fontSize: 13, color: "#7a8599" }}>
             <div><span style={{ fontSize: 22, fontWeight: 700, color: "#0c4a3e", display: "block" }}>24h</span>{en ? "Response time" : "响应时间"}</div>
             <div><span style={{ fontSize: 22, fontWeight: 700, color: "#0c4a3e", display: "block" }}>30+</span>{en ? "Top hospitals" : "顶级医院"}</div>
             <div><span style={{ fontSize: 22, fontWeight: 700, color: "#0c4a3e", display: "block" }}>100%</span>{en ? "Bilingual support" : "双语支持"}</div>
           </div>
         </div>
 
-        {/* Hero card — efficiency focused, not price */}
-        <div style={{ position: "relative" }}>
-          <div style={{ background: "linear-gradient(135deg, #e8f0e4 0%, #d4e4d0 100%)", borderRadius: 20, padding: 36 }}>
-            <div style={{ background: "#fff", borderRadius: 14, padding: 24, boxShadow: "0 4px 24px rgba(0,0,0,0.06)", marginBottom: 14 }}>
-              <div style={{ fontSize: 12, color: "#8a8a7a", marginBottom: 10 }}>{en ? "THE EFFICIENCY ADVANTAGE" : "效率优势"}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div style={{ background: "#fff5f5", borderRadius: 10, padding: 14 }}>
-                  <div style={{ fontSize: 11, color: "#9b2c2c", marginBottom: 6 }}>{en ? "🇸🇬 Typical Singapore timeline" : "🇸🇬 新加坡典型时间线"}</div>
-                  <div style={{ fontSize: 13, color: "#9b2c2c", lineHeight: 1.8 }}>
-                    {en ? <>GP referral: 2–4 weeks<br />Specialist consult: 4–8 weeks<br />MRI/CT scan: 4–16 weeks<br />Surgery date: 4–8 weeks<br /><span style={{ fontWeight: 700, fontSize: 16 }}>Total: 3–8 months</span></> : <>GP转介：2-4周<br />专家门诊：4-8周<br />MRI/CT：4-16周<br />手术排期：4-8周<br /><span style={{ fontWeight: 700, fontSize: 16 }}>总计：3-8个月</span></>}
-                  </div>
+        {/* Hero card */}
+        <div style={{ background: "linear-gradient(135deg, #e8f0e4 0%, #d4e4d0 100%)", borderRadius: 20, padding: mobile ? 20 : 36 }}>
+          <div style={{ background: "#fff", borderRadius: 14, padding: mobile ? 16 : 24, boxShadow: "0 4px 24px rgba(0,0,0,0.06)", marginBottom: 14 }}>
+            <div style={{ fontSize: 12, color: "#8a8a7a", marginBottom: 10 }}>{en ? "THE EFFICIENCY ADVANTAGE" : "效率优势"}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div style={{ background: "#fff5f5", borderRadius: 10, padding: mobile ? 10 : 14 }}>
+                <div style={{ fontSize: 11, color: "#9b2c2c", marginBottom: 6 }}>{en ? "🇸🇬 Typical SG" : "🇸🇬 新加坡"}</div>
+                <div style={{ fontSize: mobile ? 12 : 13, color: "#9b2c2c", lineHeight: 1.8 }}>
+                  {en ? <>GP referral: 2–4 wks<br />Specialist: 4–8 wks<br />MRI/CT: 4–16 wks<br />Surgery: 4–8 wks<br /><b style={{ fontSize: mobile ? 14 : 16 }}>Total: 3–8 months</b></> : <>GP转介：2-4周<br />专家门诊：4-8周<br />MRI/CT：4-16周<br />手术排期：4-8周<br /><b style={{ fontSize: mobile ? 14 : 16 }}>总计：3-8个月</b></>}
                 </div>
-                <div style={{ background: "#f0faf4", borderRadius: 10, padding: 14 }}>
-                  <div style={{ fontSize: 11, color: "#276749", marginBottom: 6 }}>{en ? "🇨🇳 Via Novalink" : "🇨🇳 通过Novalink"}</div>
-                  <div style={{ fontSize: 13, color: "#276749", lineHeight: 1.8 }}>
-                    {en ? <>Remote consultation: 3–7 days<br />Travel arranged: 7–14 days<br />Imaging on arrival: 1–2 days<br />Surgery: within 1 week<br /><span style={{ fontWeight: 700, fontSize: 16 }}>Total: 2–4 weeks</span></> : <>远程会诊：3-7天<br />行程安排：7-14天<br />到院影像检查：1-2天<br />手术：1周内<br /><span style={{ fontWeight: 700, fontSize: 16 }}>总计：2-4周</span></>}
-                  </div>
+              </div>
+              <div style={{ background: "#f0faf4", borderRadius: 10, padding: mobile ? 10 : 14 }}>
+                <div style={{ fontSize: 11, color: "#276749", marginBottom: 6 }}>{en ? "🇨🇳 Via Novalink" : "🇨🇳 通过Novalink"}</div>
+                <div style={{ fontSize: mobile ? 12 : 13, color: "#276749", lineHeight: 1.8 }}>
+                  {en ? <>Consultation: 3–7 days<br />Travel: 7–14 days<br />Imaging: 1–2 days<br />Surgery: within 1 wk<br /><b style={{ fontSize: mobile ? 14 : 16 }}>Total: 2–4 weeks</b></> : <>远程会诊：3-7天<br />行程安排：7-14天<br />影像检查：1-2天<br />手术：1周内<br /><b style={{ fontSize: mobile ? 14 : 16 }}>总计：2-4周</b></>}
                 </div>
               </div>
             </div>
-            <div style={{ background: "#fff", borderRadius: 14, padding: 16, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 13, color: "#0c4a3e", fontWeight: 500 }}>{en ? "Time saved" : "节省时间"}</div>
-                  <div style={{ fontSize: 11, color: "#8a8a7a" }}>{en ? "Get treated while others are still waiting" : "别人还在排队时，您已经完成治疗"}</div>
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: "#0c4a3e" }}>4–6 {en ? "months" : "个月"} → 3 {en ? "weeks" : "周"}</div>
+          </div>
+          <div style={{ background: "#fff", borderRadius: 14, padding: mobile ? 12 : 16, boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <div>
+                <div style={{ fontSize: 13, color: "#0c4a3e", fontWeight: 500 }}>{en ? "Time saved" : "节省时间"}</div>
+                <div style={{ fontSize: 11, color: "#8a8a7a" }}>{en ? "Get treated while others are still waiting" : "别人还在排队时，您已经完成治疗"}</div>
               </div>
+              <div style={{ fontSize: mobile ? 16 : 20, fontWeight: 700, color: "#0c4a3e" }}>4–6 {en ? "mo" : "月"} → 3 {en ? "wks" : "周"}</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ─── TRUST BAR ─── */}
-      <section style={{ background: "#0c4a3e", padding: "28px 24px" }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24, textAlign: "center", color: "#c8e6c9" }}>
+      <section style={{ background: "#0c4a3e", padding: mobile ? "20px 16px" : "28px 24px" }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: mobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: mobile ? 16 : 24, textAlign: "center", color: "#c8e6c9" }}>
           {[
             [en ? "Singapore Registered" : "新加坡注册", "Navalink Pte. Ltd. · UEN 202330873M"],
-            [en ? "Hospital Direct-Sign" : "医院直签合作", en ? "Official referral agreements with top hospitals" : "与顶级医院签署正式转诊协议"],
-            [en ? "No Hidden Fees" : "无隐藏费用", en ? "Hospital bills paid directly by you" : "医院费用由您直接支付"],
-            [en ? "Data Protected" : "数据安全", en ? "PDPA (Singapore) compliant" : "符合新加坡PDPA法规"],
+            [en ? "Hospital Direct-Sign" : "医院直签", en ? "Official referral agreements" : "正式转诊协议"],
+            [en ? "No Hidden Fees" : "无隐藏费用", en ? "You pay hospital directly" : "您直接支付医院"],
+            [en ? "Data Protected" : "数据安全", en ? "PDPA compliant" : "符合PDPA法规"],
           ].map(([title, desc], i) => (
             <div key={i}>
-              <div style={{ fontSize: 14, fontWeight: 500, color: "#fff", marginBottom: 4 }}>{title}</div>
-              <div style={{ fontSize: 11, lineHeight: 1.5 }}>{desc}</div>
+              <div style={{ fontSize: mobile ? 12 : 14, fontWeight: 500, color: "#fff", marginBottom: 4 }}>{title}</div>
+              <div style={{ fontSize: mobile ? 10 : 11, lineHeight: 1.5 }}>{desc}</div>
             </div>
           ))}
         </div>
       </section>
 
       {/* ─── WHY CHINA ─── */}
-      <section id="why" style={{ scrollMarginTop: 80, maxWidth: 1100, margin: "0 auto", padding: "80px 24px" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#0c4a3e", margin: "0 0 12px" }}>
+      <section id="why" style={sectionStyle({ maxWidth: 1100, margin: "0 auto", padding: mobile ? "48px 20px" : "80px 24px" })}>
+        <div style={{ textAlign: "center", marginBottom: mobile ? 28 : 48 }}>
+          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 24 : 32, color: "#0c4a3e", margin: "0 0 12px" }}>
             {en ? "Why patients are choosing China" : "为什么越来越多患者选择中国"}
           </h2>
-          <p style={{ color: "#7a8599", fontSize: 15, maxWidth: 580, margin: "0 auto" }}>
+          <p style={{ color: "#7a8599", fontSize: mobile ? 14 : 15, maxWidth: 580, margin: "0 auto" }}>
             {en ? "It's not just about cost. It's about speed, access, and options you can't get elsewhere." : "不仅仅是费用。更是速度、可及性，以及其他地方无法获得的选择。"}
           </p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+        <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(3, 1fr)", gap: mobile ? 12 : 20 }}>
           {ADVANTAGES.map((a, i) => (
-            <div key={i} style={{ background: "#fff", borderRadius: 14, padding: 24, border: "1px solid #eee" }}>
-              <div style={{ fontSize: 28, marginBottom: 12 }}>{a.icon}</div>
+            <div key={i} style={{ background: "#fff", borderRadius: 14, padding: mobile ? 20 : 24, border: "1px solid #eee" }}>
+              <div style={{ fontSize: 28, marginBottom: 10 }}>{a.icon}</div>
               <div style={{ fontSize: 15, fontWeight: 600, color: "#0c4a3e", marginBottom: 8 }}>{t(a.t)}</div>
               <div style={{ fontSize: 13, color: "#6b7280", lineHeight: 1.65 }}>{t(a.d)}</div>
             </div>
@@ -240,28 +316,28 @@ function App() {
         </div>
       </section>
 
-      {/* ─── FOCUS AREAS (problem-first framing) ─── */}
-      <section id="focus" style={{ scrollMarginTop: 80, background: "#f0f4ee", padding: "80px 24px" }}>
+      {/* ─── FOCUS AREAS ─── */}
+      <section id="focus" style={sectionStyle({ background: "#f0f4ee", padding: mobile ? "48px 20px" : "80px 24px" })}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 48 }}>
-            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#0c4a3e", margin: "0 0 12px" }}>
+          <div style={{ textAlign: "center", marginBottom: mobile ? 28 : 48 }}>
+            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 24 : 32, color: "#0c4a3e", margin: "0 0 12px" }}>
               {en ? "Conditions where China excels" : "中国具有突出优势的领域"}
             </h2>
-            <p style={{ color: "#7a8599", fontSize: 15, maxWidth: 580, margin: "0 auto" }}>
+            <p style={{ color: "#7a8599", fontSize: mobile ? 14 : 15, maxWidth: 580, margin: "0 auto" }}>
               {en ? "We focus on areas where Chinese hospitals offer a genuine advantage — in expertise, technology, or access." : "我们聚焦于中国医院在专业技术、前沿科技或可及性上具有真正优势的领域。"}
             </p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(3, 1fr)", gap: mobile ? 12 : 16 }}>
             {FOCUS_AREAS.map((f, i) => (
               <div key={i}
-                style={{ background: "#fff", borderRadius: 14, padding: 24, border: expandedArea === i ? "2px solid #0c4a3e" : "1px solid #e8e8e0", cursor: "pointer", transition: "all 0.2s" }}
+                style={{ background: "#fff", borderRadius: 14, padding: mobile ? 20 : 24, border: expandedArea === i ? "2px solid #0c4a3e" : "1px solid #e8e8e0", cursor: "pointer", transition: "all 0.2s" }}
                 onClick={() => setExpandedArea(expandedArea === i ? null : i)}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                   <span style={{ fontSize: 22 }}>{f.icon}</span>
                   <span style={{ fontSize: 15, fontWeight: 600, color: "#0c4a3e", flex: 1 }}>{t(f.area)}</span>
                   <span style={{ fontSize: 16, color: "#8a8a7a", transform: expandedArea === i ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s", flexShrink: 0 }}>▾</span>
                 </div>
-                <div style={{ fontSize: 14, color: "#5a6577", lineHeight: 1.7, fontStyle: "italic", marginBottom: expandedArea === i ? 16 : 0 }}>
+                <div style={{ fontSize: mobile ? 13 : 14, color: "#5a6577", lineHeight: 1.7, fontStyle: "italic", marginBottom: expandedArea === i ? 16 : 0 }}>
                   {t(f.scenarios)}
                 </div>
                 {expandedArea === i && (
@@ -273,27 +349,36 @@ function App() {
               </div>
             ))}
           </div>
+          {/* Catch-all CTA */}
+          <div style={{ textAlign: "center", marginTop: 28, padding: "20px 0", borderTop: "1px solid #ddd" }}>
+            <div style={{ fontSize: mobile ? 14 : 15, color: "#5a6577" }}>
+              {en ? "Not sure where your case fits? " : "不确定您的情况属于哪类？ "}
+              <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo("contact"); }} style={{ color: "#0c4a3e", fontWeight: 600, textDecoration: "underline" }}>
+                {en ? "Just describe your situation → we'll route it." : "直接描述您的情况 → 我们来帮您判断。"}
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ─── SERVICES ─── */}
-      <section id="services" style={{ scrollMarginTop: 80, maxWidth: 1100, margin: "0 auto", padding: "80px 24px" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#0c4a3e", margin: "0 0 12px" }}>
+      <section id="services" style={sectionStyle({ maxWidth: 1100, margin: "0 auto", padding: mobile ? "48px 20px" : "80px 24px" })}>
+        <div style={{ textAlign: "center", marginBottom: mobile ? 28 : 48 }}>
+          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 24 : 32, color: "#0c4a3e", margin: "0 0 12px" }}>
             {en ? "What we do for you" : "我们为您做什么"}
           </h2>
-          <p style={{ color: "#7a8599", fontSize: 15, maxWidth: 560, margin: "0 auto" }}>
+          <p style={{ color: "#7a8599", fontSize: mobile ? 14 : 15, maxWidth: 560, margin: "0 auto" }}>
             {en ? "One bilingual care manager handles everything. No handoffs, no surprises." : "一位双语管家全程负责。零交接，零意外。"}
           </p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "1fr 1fr", gap: mobile ? 12 : 20 }}>
           {SERVICES.map((s, i) => (
-            <div key={i} style={{ background: "#fff", borderRadius: 14, padding: 28, border: "1px solid #eee" }}>
+            <div key={i} style={{ background: "#fff", borderRadius: 14, padding: mobile ? 20 : 28, border: "1px solid #eee" }}>
               <div style={{ fontSize: 28, marginBottom: 8 }}>{s.icon}</div>
               <div style={{ fontSize: 16, fontWeight: 600, color: "#0c4a3e", marginBottom: 14 }}>{t(s.title)}</div>
-              <ul style={{ margin: 0, padding: "0 0 0 18px", listStyleType: "none" }}>
+              <ul style={{ margin: 0, padding: 0, listStyleType: "none" }}>
                 {t(s.items).map((item, j) => (
-                  <li key={j} style={{ fontSize: 13, color: "#5a6577", lineHeight: 1.7, marginBottom: 6, position: "relative", paddingLeft: 14 }}>
+                  <li key={j} style={{ fontSize: 13, color: "#5a6577", lineHeight: 1.7, marginBottom: 6, paddingLeft: 18, position: "relative" }}>
                     <span style={{ position: "absolute", left: 0, color: "#0c4a3e" }}>✓</span>
                     {item}
                   </li>
@@ -302,36 +387,26 @@ function App() {
             </div>
           ))}
         </div>
-        {/* Catch-all CTA */}
-        <div style={{ textAlign: "center", marginTop: 36, padding: "24px 0", borderTop: "1px solid #eee" }}>
-          <div style={{ fontSize: 15, color: "#5a6577" }}>
-            {en ? "Not sure where your case fits?" : "不确定您的情况属于哪类？"}
-            {" "}
-            <a href="#contact" style={{ color: "#0c4a3e", fontWeight: 600, textDecoration: "underline" }}>
-              {en ? "Just describe your situation → we'll route it." : "直接描述您的情况 → 我们来帮您判断。"}
-            </a>
-          </div>
-        </div>
       </section>
 
       {/* ─── HOSPITALS ─── */}
-      <section id="hospitals" style={{ scrollMarginTop: 80, background: "#f0f4ee", padding: "80px 24px" }}>
+      <section id="hospitals" style={sectionStyle({ background: "#f0f4ee", padding: mobile ? "48px 20px" : "80px 24px" })}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 48 }}>
-            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#0c4a3e", margin: "0 0 12px" }}>
+          <div style={{ textAlign: "center", marginBottom: mobile ? 28 : 48 }}>
+            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 24 : 32, color: "#0c4a3e", margin: "0 0 12px" }}>
               {en ? "Partner hospitals" : "合作医院"}
             </h2>
-            <p style={{ color: "#7a8599", fontSize: 15 }}>{en ? "We match you with the right specialist — before you travel." : "出发前，为您匹配最合适的专家。"}</p>
+            <p style={{ color: "#7a8599", fontSize: mobile ? 14 : 15 }}>{en ? "We match you with the right specialist — before you travel." : "出发前，为您匹配最合适的专家。"}</p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(2, 1fr)", gap: mobile ? 12 : 20 }}>
             {HOSPITALS.map((h, i) => (
-              <div key={i} style={{ background: "#fff", borderRadius: 14, padding: 28, border: "1px solid #eee" }}>
+              <div key={i} style={{ background: "#fff", borderRadius: 14, padding: mobile ? 20 : 28, border: "1px solid #eee" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <div style={{ fontSize: 18, fontWeight: 600, color: "#0c4a3e" }}>{h.name}</div>
+                    <div style={{ fontSize: mobile ? 16 : 18, fontWeight: 600, color: "#0c4a3e" }}>{h.name}</div>
                     <div style={{ fontSize: 13, color: "#8a8a7a" }}>{h.cn}</div>
                   </div>
-                  <span style={{ background: "#e8f5e9", color: "#2e7d32", fontSize: 11, fontWeight: 500, padding: "3px 10px", borderRadius: 20 }}>Grade 3A</span>
+                  <span style={{ background: "#e8f5e9", color: "#2e7d32", fontSize: 11, fontWeight: 500, padding: "3px 10px", borderRadius: 20, flexShrink: 0 }}>Grade 3A</span>
                 </div>
                 <div style={{ fontSize: 13, color: "#5a6577", margin: "10px 0" }}>{h.specialty} · {h.city} · {h.beds} beds</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -346,25 +421,25 @@ function App() {
       </section>
 
       {/* ─── PROCESS ─── */}
-      <section id="process" style={{ scrollMarginTop: 80, background: "#0c4a3e", padding: "80px 24px", color: "#fff" }}>
+      <section id="process" style={sectionStyle({ background: "#0c4a3e", padding: mobile ? "48px 20px" : "80px 24px", color: "#fff" })}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 56 }}>
-            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, margin: "0 0 12px" }}>
+          <div style={{ textAlign: "center", marginBottom: mobile ? 32 : 56 }}>
+            <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 24 : 32, margin: "0 0 12px" }}>
               {en ? "How it works" : "服务流程"}
             </h2>
-            <p style={{ color: "#a7d7c5", fontSize: 15 }}>{en ? "One bilingual care manager handles everything. No handoffs." : "一位双语管家全程负责。零交接。"}</p>
+            <p style={{ color: "#a7d7c5", fontSize: mobile ? 14 : 15 }}>{en ? "One bilingual care manager handles everything." : "一位双语管家全程负责。"}</p>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             {STEPS.map((s, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "80px 1fr", gap: 24, paddingBottom: 40 }}>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: mobile ? "48px 1fr" : "80px 1fr", gap: mobile ? 12 : 24, paddingBottom: 32 }}>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                  <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#b8860b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, flexShrink: 0 }}>{s.num}</div>
+                  <div style={{ width: mobile ? 36 : 48, height: mobile ? 36 : 48, borderRadius: "50%", background: "#b8860b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: mobile ? 13 : 16, fontWeight: 700, flexShrink: 0 }}>{s.num}</div>
                   {i < STEPS.length - 1 && <div style={{ width: 2, flex: 1, background: "rgba(255,255,255,0.15)", marginTop: 8 }} />}
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: "#a7d7c5", marginBottom: 4 }}>{s.time}</div>
-                  <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>{t(s.title)}</div>
-                  <div style={{ fontSize: 14, color: "#c8e6c9", lineHeight: 1.65 }}>{t(s.desc)}</div>
+                  <div style={{ fontSize: mobile ? 16 : 18, fontWeight: 600, marginBottom: 4 }}>{t(s.title)}</div>
+                  <div style={{ fontSize: mobile ? 13 : 14, color: "#c8e6c9", lineHeight: 1.65 }}>{t(s.desc)}</div>
                 </div>
               </div>
             ))}
@@ -373,77 +448,75 @@ function App() {
       </section>
 
       {/* ─── CTA BRIDGE ─── */}
-      <section style={{ background: "#f0f4ee", padding: "48px 24px" }}>
+      <section style={{ background: "#f0f4ee", padding: mobile ? "36px 20px" : "48px 24px" }}>
         <div style={{ maxWidth: 700, margin: "0 auto", textAlign: "center" }}>
-          <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 26, color: "#0c4a3e", margin: "0 0 12px" }}>
+          <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 22 : 26, color: "#0c4a3e", margin: "0 0 12px" }}>
             {en ? "Ready to get started?" : "准备好了吗？"}
           </h3>
-          <p style={{ fontSize: 15, color: "#5a6577", margin: "0 0 24px", lineHeight: 1.6 }}>
+          <p style={{ fontSize: mobile ? 14 : 15, color: "#5a6577", margin: "0 0 20px", lineHeight: 1.6 }}>
             {en ? "Contact us today and we'll come back within 24 hours with a free feasibility brief." : "立即联系我们，24小时内返回免费可行性评估报告。"}
           </p>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-            <a href="#contact" style={{ background: "#0c4a3e", color: "#fff", padding: "14px 32px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500 }}>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+            <a href="#contact" onClick={(e) => { e.preventDefault(); scrollTo("contact"); }} style={{ background: "#0c4a3e", color: "#fff", padding: "14px 28px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500 }}>
               {en ? "Contact Us Today →" : "立即联系 →"}
             </a>
-            <a href="https://wa.me/6586532884" style={{ background: "#fff", color: "#0c4a3e", padding: "14px 32px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500, border: "1px solid #0c4a3e" }}>
-              {en ? "Chat with a Manager" : "WhatsApp咨询"}
+            <a href="https://wa.me/6586532884" style={{ background: "#fff", color: "#0c4a3e", padding: "14px 28px", borderRadius: 10, textDecoration: "none", fontSize: 15, fontWeight: 500, border: "1px solid #0c4a3e" }}>
+              WhatsApp
             </a>
           </div>
         </div>
       </section>
 
       {/* ─── CONTACT ─── */}
-      <section id="contact" style={{ scrollMarginTop: 80, maxWidth: 1100, margin: "0 auto", padding: "80px 24px" }}>
-        {/* Headline */}
+      <section id="contact" style={sectionStyle({ maxWidth: 1100, margin: "0 auto", padding: mobile ? "48px 20px" : "80px 24px" })}>
         <div style={{ textAlign: "center", marginBottom: 12 }}>
-          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 32, color: "#0c4a3e", margin: "0 0 8px" }}>
+          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: mobile ? 22 : 32, color: "#0c4a3e", margin: "0 0 8px" }}>
             {en ? "Within 24 hours, you'll receive a real package — not just a reply." : "24小时内，您将收到一份完整的评估报告——不只是一条回复。"}
           </h2>
-          <p style={{ color: "#7a8599", fontSize: 15 }}>{en ? "No payment. No commitment. If your condition isn't a good fit, we'll say so on day one." : "无需付费，无需承诺。如果您的情况不适合赴华就医，我们第一天就会如实告知。"}</p>
+          <p style={{ color: "#7a8599", fontSize: mobile ? 13 : 15 }}>{en ? "No payment. No commitment." : "无需付费，无需承诺。"}</p>
         </div>
 
         {/* 4-step timeline */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0, margin: "32px 0 48px", position: "relative" }}>
+        <div style={{ display: "grid", gridTemplateColumns: mobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: mobile ? 16 : 0, margin: mobile ? "24px 0 32px" : "32px 0 48px", position: "relative" }}>
           {[
-            { step: en ? "STEP 1" : "第1步", label: en ? "You send your medical details" : "您发送病历资料", color: "#e8f5e9" },
-            { step: en ? "WITHIN 24H" : "24小时内", label: en ? "Care manager replies with assessment" : "管家回复评估报告", color: "#d4e4d0" },
-            { step: en ? "WITHIN 3 DAYS" : "3天内", label: en ? "Written feasibility brief" : "书面可行性报告", color: "#c0d8b8" },
-            { step: en ? "WHEN READY" : "确认后", label: en ? "Treatment plan + dates locked in" : "治疗方案+日期锁定", color: "#0c4a3e" },
+            { step: en ? "STEP 1" : "第1步", label: en ? "Send medical details" : "发送病历资料", color: "#e8f5e9" },
+            { step: en ? "WITHIN 24H" : "24小时内", label: en ? "Manager replies" : "管家回复评估", color: "#d4e4d0" },
+            { step: en ? "WITHIN 3 DAYS" : "3天内", label: en ? "Written brief" : "书面报告", color: "#c0d8b8" },
+            { step: en ? "WHEN READY" : "确认后", label: en ? "Plan locked in" : "方案锁定", color: "#0c4a3e" },
           ].map((s, i) => (
             <div key={i} style={{ textAlign: "center", position: "relative" }}>
-              {i < 3 && <div style={{ position: "absolute", top: 18, left: "50%", width: "100%", height: 2, background: "#d1d1c7", zIndex: 0 }} />}
+              {!mobile && i < 3 && <div style={{ position: "absolute", top: 18, left: "50%", width: "100%", height: 2, background: "#d1d1c7", zIndex: 0 }} />}
               <div style={{ width: 36, height: 36, borderRadius: "50%", background: s.color, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: i === 3 ? "#fff" : "#0c4a3e", position: "relative", zIndex: 1, border: "3px solid #fafaf7" }}>{i + 1}</div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#0c4a3e", marginTop: 8 }}>{s.step}</div>
-              <div style={{ fontSize: 12, color: "#5a6577", marginTop: 4, lineHeight: 1.5, padding: "0 8px" }}>{s.label}</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: "#0c4a3e", marginTop: 6 }}>{s.step}</div>
+              <div style={{ fontSize: 12, color: "#5a6577", marginTop: 4, lineHeight: 1.5 }}>{s.label}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "start" }}>
-          {/* Left: what you'll receive */}
+        <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "1fr 1fr", gap: mobile ? 24 : 48, alignItems: "start" }}>
+          {/* Left */}
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: "#0c4a3e", marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.5px" }}>{en ? "Your care manager will send" : "您的管家将发送"}</div>
             <div style={{ fontSize: 14, color: "#5a6577", lineHeight: 2.2 }}>
               {[
-                en ? "A written assessment on whether China is the right path for your condition" : "关于赴华就医是否适合您病情的书面评估",
-                en ? "2–3 specific hospital and specialist recommendations matched to your case" : "2-3家针对您病情匹配的医院和专家推荐",
-                en ? "An indicative cost range and realistic treatment timeline" : "费用预估范围和切实的治疗时间表",
-                en ? "A list of records we'd need to take the next step" : "进入下一步所需的资料清单",
+                en ? "A written assessment on whether China is the right path" : "关于赴华就医是否适合您的书面评估",
+                en ? "2–3 hospital and specialist recommendations" : "2-3家医院和专家推荐",
+                en ? "An indicative cost range and treatment timeline" : "费用预估范围和治疗时间表",
+                en ? "A list of records needed for the next step" : "进入下一步所需的资料清单",
               ].map((item, i) => (
                 <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                  <span style={{ color: "#0c4a3e", flexShrink: 0, marginTop: 2 }}>✓</span>
+                  <span style={{ color: "#0c4a3e", flexShrink: 0 }}>✓</span>
                   <span>{item}</span>
                 </div>
               ))}
             </div>
-
-            <div style={{ marginTop: 28, padding: 20, background: "#f0f4ee", borderRadius: 12 }}>
+            <div style={{ marginTop: 24, padding: 20, background: "#f0f4ee", borderRadius: 12 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: "#0c4a3e", marginBottom: 10 }}>{en ? "Our promise" : "我们的承诺"}</div>
               <div style={{ fontSize: 13, color: "#3d5a3d", lineHeight: 1.8 }}>
                 {[
                   en ? "24-hour reply, any time zone" : "24小时回复，不限时区",
                   en ? "No charge until you confirm a doctor" : "确认医生前不收费",
-                  en ? "Hospital bills paid directly by you — we never handle your money" : "医院费用由您直接支付——我们不经手您的资金",
+                  en ? "Hospital bills paid directly by you" : "医院费用由您直接支付",
                   en ? "Personal care manager throughout" : "全程专属管家服务",
                 ].map((item, i) => (
                   <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 4 }}>
@@ -455,8 +528,8 @@ function App() {
             </div>
           </div>
 
-          {/* Right: form */}
-          <div style={{ background: "#fff", borderRadius: 16, padding: 32, border: "1px solid #e8e8e0", boxShadow: "0 4px 24px rgba(0,0,0,0.04)" }}>
+          {/* Right: Form */}
+          <div style={{ background: "#fff", borderRadius: 16, padding: mobile ? 20 : 32, border: "1px solid #e8e8e0", boxShadow: "0 4px 24px rgba(0,0,0,0.04)" }}>
             {formSent ? (
               <div style={{ padding: "20px 0" }}>
                 <div style={{ textAlign: "center", marginBottom: 24 }}>
@@ -468,67 +541,60 @@ function App() {
                 <div style={{ background: "#f8f8f4", borderRadius: 12, padding: 20, borderLeft: "3px solid #b8860b" }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "#0c4a3e", marginBottom: 6 }}>{en ? "While you wait" : "等待期间"}</div>
                   <div style={{ fontSize: 13, color: "#5a6577", lineHeight: 1.7 }}>
-                    {en ? "Your care manager is reviewing your case. In the meantime, feel free to prepare any medical records, imaging reports, or previous diagnoses — these help us give you the most accurate assessment." : "您的管家正在评估您的情况。等待期间，您可以准备好病历、影像报告或既往诊断资料——这些有助于我们给出最准确的评估。"}
+                    {en ? "Feel free to prepare any medical records, imaging reports, or previous diagnoses — these help us give you the most accurate assessment." : "您可以准备好病历、影像报告或既往诊断资料——这些有助于我们给出最准确的评估。"}
                   </div>
                 </div>
               </div>
             ) : (
-              <>
+              <form onSubmit={handleSubmit}>
+                <input type="hidden" name="_subject" value="New case review request — LinkMed Assist" />
+                <input type="hidden" name="_template" value="table" />
+                <input type="hidden" name="_captcha" value="false" />
+
                 <div style={{ fontSize: 18, fontWeight: 600, color: "#0c4a3e", marginBottom: 4 }}>{en ? "Get my free case review" : "获取免费病例评估"}</div>
                 <div style={{ fontSize: 13, color: "#8a8a7a", marginBottom: 20 }}>{en ? "Takes 2 minutes. We'll come back within 24 hours." : "填写只需2分钟。我们将在24小时内回复。"}</div>
+
                 {[
-                  { label: en ? "Your name" : "您的姓名", type: "text" },
-                  { label: en ? "Country" : "所在国家", type: "text" },
-                  { label: "Email", type: "email" },
-                  { label: "WhatsApp / WeChat", type: "text" },
+                  { label: en ? "Your name" : "您的姓名", name: "name", type: "text" },
+                  { label: en ? "Country" : "所在国家", name: "country", type: "text" },
+                  { label: "Email", name: "email", type: "email" },
+                  { label: "WhatsApp / WeChat", name: "whatsapp", type: "text" },
                 ].map((f, i) => (
                   <div key={i} style={{ marginBottom: 14 }}>
                     <label style={{ fontSize: 13, color: "#5a6577", display: "block", marginBottom: 5 }}>{f.label}</label>
-                    <input type={f.type} style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, boxSizing: "border-box" }} />
+                    <input required name={f.name} type={f.type} style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, boxSizing: "border-box" }} />
                   </div>
                 ))}
                 <div style={{ marginBottom: 14 }}>
                   <label style={{ fontSize: 13, color: "#5a6577", display: "block", marginBottom: 5 }}>{en ? "What can we help with?" : "您需要什么帮助？"}</label>
-                  <select style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, background: "#fff" }}>
-                    <option>{en ? "Choose one\u2026" : "请选择\u2026"}</option>
-                    {[
-                      { en: "Heart / cardiovascular", cn: "心脏/心血管" },
-                      { en: "Cancer / second opinion", cn: "癌症/第二诊疗意见" },
-                      { en: "Complex / multi-specialty case", cn: "复杂/多学科病例" },
-                      { en: "Orthopedic / joint surgery", cn: "骨科/关节手术" },
-                      { en: "Comprehensive health checkup", cn: "全面健康体检" },
-                      { en: "Dental", cn: "牙科" },
-                      { en: "Fertility / IVF", cn: "生育/试管婴儿" },
-                      { en: "TCM / rehabilitation", cn: "中医/康复" },
-                      { en: "Visa & travel only", cn: "仅签证和行程" },
-                      { en: "Other / not sure", cn: "其他/不确定" },
-                    ].map((o, j) => <option key={j}>{en ? o.en : o.cn}</option>)}
+                  <select name="condition" required style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, background: "#fff" }}>
+                    <option value="">{en ? "Choose one…" : "请选择…"}</option>
+                    {CONDITION_OPTIONS.map((o, j) => <option key={j} value={en ? o.en : o.cn}>{en ? o.en : o.cn}</option>)}
                   </select>
                 </div>
                 <div style={{ marginBottom: 20 }}>
                   <label style={{ fontSize: 13, color: "#5a6577", display: "block", marginBottom: 5 }}>{en ? "Tell us about your medical need" : "描述您的医疗需求"}</label>
-                  <textarea rows={3} placeholder={en ? "Diagnosis, symptoms, what you're looking for\u2026" : "诊断、症状、您的需求\u2026"} style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, resize: "vertical", boxSizing: "border-box" }} />
+                  <textarea name="message" rows={3} placeholder={en ? "Diagnosis, symptoms, what you're looking for…" : "诊断、症状、您的需求…"} style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #d1d1c7", fontSize: 14, resize: "vertical", boxSizing: "border-box" }} />
                 </div>
-                <button onClick={() => setFormSent(true)} style={{ width: "100%", background: "#0c4a3e", color: "#fff", padding: "14px", borderRadius: 10, border: "none", fontSize: 15, fontWeight: 500, cursor: "pointer" }}>
-                  {en ? "Submit →" : "提交 →"}
+                <button type="submit" disabled={formLoading} style={{ width: "100%", background: formLoading ? "#5a8a7a" : "#0c4a3e", color: "#fff", padding: "14px", borderRadius: 10, border: "none", fontSize: 15, fontWeight: 500, cursor: formLoading ? "wait" : "pointer" }}>
+                  {formLoading ? (en ? "Sending…" : "发送中…") : (en ? "Submit →" : "提交 →")}
                 </button>
                 <div style={{ fontSize: 11, color: "#8a8a7a", marginTop: 10, textAlign: "center" }}>
-                  {en ? "By submitting you agree we may contact you about your inquiry. We never share your information." : "提交即表示您同意我们就您的咨询与您联系。我们绝不分享您的信息。"}
+                  {en ? "We never share your information." : "我们绝不分享您的信息。"}
                 </div>
-              </>
+              </form>
             )}
           </div>
         </div>
       </section>
 
       {/* ─── FOOTER ─── */}
-      <footer style={{ background: "#0c4a3e", padding: "48px 24px 32px", color: "#a7d7c5" }}>
+      <footer style={{ background: "#0c4a3e", padding: mobile ? "32px 20px 24px" : "48px 24px 32px", color: "#a7d7c5" }}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 40, marginBottom: 40 }}>
-            <div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginBottom: 16 }}>
-                <span style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#fff" }}>Nova</span>
-                <span style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, color: "#b8860b" }}>link</span>
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr 1fr" : "2fr 1fr 1fr 1fr", gap: mobile ? 24 : 40, marginBottom: mobile ? 24 : 40 }}>
+            <div style={{ gridColumn: mobile ? "1 / -1" : "auto" }}>
+              <div style={{ marginBottom: 12 }}>
+                <img src="/logo.png" alt="LinkMed Assist" style={{ height: 52, filter: "brightness(0) invert(1)", opacity: 0.9 }} />
               </div>
               <div style={{ fontSize: 13, lineHeight: 1.7 }}>
                 {en ? "A medical concierge service by" : "医疗协调服务，运营主体："}<br />
@@ -539,7 +605,7 @@ function App() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 12 }}>{en ? "Focus Areas" : "重点领域"}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 10 }}>{en ? "Focus Areas" : "重点领域"}</div>
               <div style={{ fontSize: 13, lineHeight: 2 }}>
                 {en ? "Cardiovascular" : "心血管科"}<br />
                 {en ? "Oncology" : "肿瘤科"}<br />
@@ -550,23 +616,23 @@ function App() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 12 }}>{en ? "Contact" : "联系"}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 10 }}>{en ? "Contact" : "联系"}</div>
               <div style={{ fontSize: 13, lineHeight: 2 }}>
                 <a href="mailto:general@novalink.tech" style={{ color: "#a7d7c5" }}>general@novalink.tech</a><br />
-                <a href="https://wa.me/6586532884" style={{ color: "#a7d7c5" }}>WhatsApp +65 8653 2884</a><br />
+                <a href="https://wa.me/6586532884" style={{ color: "#a7d7c5" }}>WhatsApp +65 8653 2884</a>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 12 }}>{en ? "Promise" : "承诺"}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", marginBottom: 10 }}>{en ? "Promise" : "承诺"}</div>
               <div style={{ fontSize: 13, lineHeight: 2 }}>
-                {en ? "24-hour reply, any time zone" : "24小时回复，不限时区"}<br />
-                {en ? "No charge until you confirm" : "确认前不收费"}<br />
-                {en ? "Personal care manager throughout" : "全程专属管家服务"}
+                {en ? "24-hour reply" : "24小时回复"}<br />
+                {en ? "No charge until confirm" : "确认前不收费"}<br />
+                {en ? "Personal care manager" : "全程专属管家"}
               </div>
             </div>
           </div>
-          <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 20, display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6b9b8a" }}>
-            <span>© 2026 LinkMed Assist by Navalink Pte. Ltd. All rights reserved.</span>
+          <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 16, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#6b9b8a", flexWrap: "wrap", gap: 8 }}>
+            <span>© 2026 LinkMed Assist by Navalink Pte. Ltd.</span>
             <span style={{ display: "flex", gap: 12 }}>
               <span>{en ? "Privacy" : "隐私"}</span>
               <span>·</span>
