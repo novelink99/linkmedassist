@@ -169,7 +169,7 @@ function App() {
       <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(250,250,247,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(0,0,0,0.06)", padding: "0 20px" }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60 }}>
           <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-            <img src="/logo.png" alt="LinkMed Assist" style={{ height: mobile ? 36 : 44 }} />
+            <img src="/logo.png" alt="LinkMed Assist" style={{ height: mobile ? 44 : 56 }} />
             {!mobile && <span style={{ fontSize: 10, color: "#8a8a7a" }}>by Navalink Pte. Ltd.</span>}
           </a>
 
